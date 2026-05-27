@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}AI English Learner - 论文浏览{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-file-text"></i> AI/ML 论文</h2>
+        <p class="text-muted">浏览最新的人工智能论文，提取专业术语</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <div class="btn-group">
+            <button class="btn btn-outline-primary" onclick="fetchPapers('cs.AI')">
+                <i class="bi bi-arrow-clockwise"></i> AI
+            </button>
+            <button class="btn btn-outline-primary" onclick="fetchPapers('cs.CL')">
+                <i class="bi bi-arrow-clockwise"></i> NLP
+            </button>
+            <button class="btn btn-outline-primary" onclick="fetchPapers('cs.LG')">
+                <i class="bi bi-arrow-clockwise"></i> ML
+            </button>
+        </div>
+    </div>
+</div>
+
+{% if papers %}
+<div class="row g-4">
+    {% for paper in papers %}
+    <div class="col-12">
+        <div class="card paper-card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <h5 class="title mb-2">{{ paper.title }}</h5>
+                        <p class="authors mb-2">
+                            <i class="bi bi-people"></i> {{ paper.authors }}
+                        </p>
+                        <p class="abstract mb-2">{{ paper.abstract[:300] }}{% if paper.abstract|length > 300 %}...{% endif %}</p>
+                        <div>
+                            <span class="badge bg-info">{{ paper.categories }}</span>
+                            <span class="badge bg-secondary">{{ paper.published_at.strftime('%Y-%m-%d') if paper.published_at else 'N/A' }}</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <button class="btn btn-outline-primary mb-2" onclick="extractTerms({{ paper.id }})">
+                            <i class="bi bi-search"></i> 提取术语
+                        </button>
+                        <br>
+                        <a href="https://arxiv.org/abs/{{ paper.arxiv_id }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-box-arrow-up-right"></i> 查看原文
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Extracted terms section -->
+                <div class="mt-3" id="terms-{{ paper.id }}" style="display:none">
+                    <h6><i class="bi bi-book"></i> 提取的专业术语：</h6>
+                    <div class="terms-container" id="terms-list-{{ paper.id }}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-file-earmark-x display-1 text-muted"></i>
+    <h3 class="mt-3">暂无论文</h3>
+    <p class="text-muted">点击上方按钮从arxiv获取最新论文</p>
+</div>
+{% endif %}
+
+<!-- Loading Spinner -->
+<div class="text-center py-3" id="loading" style="display:none">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-2 text-muted">正在获取论文...</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function fetchPapers(category) {
+    const loading = document.getElementById('loading');
+    loading.style.display = 'block';
+
+    try {
+        const response = await axios.get(`/api/papers/fetch?category=${category}&max_results=5`);
+        alert(`成功获取 ${response.data.papers.length} 篇论文`);
+        location.reload();
+    } catch (error) {
+        console.error('Error:', error);
+        alert('获取论文失败，请检查网络连接');
+    } finally {
+        loading.style.display = 'none';
+    }
+}
+
+async function extractTerms(paperId) {
+    const termsSection = document.getElementById(`terms-${paperId}`);
+    const termsList = document.getElementById(`terms-list-${paperId}`);
+
+    if (termsSection.style.display !== 'none') {
+        termsSection.style.display = 'none';
+        return;
+    }
+
+    try {
+        const response = await axios.get(`/api/papers/${paperId}/terms`);
+        const terms = response.data.terms;
+
+        if (terms.length === 0) {
+            termsList.innerHTML = '<p class="text-muted">未找到匹配的专业术语</p>';
+        } else {
+            termsList.innerHTML = terms.map(term => `
+                <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                    <div>
+                        <strong class="text-primary">${term.english}</strong>
+                        <span class="text-muted ms-2">${term.chinese}</span>
+                    </div>
+                    <span class="badge bg-secondary">${term.category}</span>
+                </div>
+            `).join('');
+        }
+
+        termsSection.style.display = 'block';
+    } catch (error) {
+        console.error('Error:', error);
+        alert('提取术语失败');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}AI English Learner - 学习新词{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-lightbulb"></i> 学习新词汇</h2>
+        <p class="text-muted">每天学习10个新的AI/ML专业词汇，点击卡片查看释义</p>
+    </div>
+</div>
+
+{% if words %}
+<div class="row g-4" id="words-container">
+    {% for word in words %}
+    <div class="col-md-4 col-lg-3">
+        <div class="card word-card" onclick="toggleWord(this, {{ word.id }})">
+            <span class="word-category">{{ word.category }}</span>
+            <div class="word-english">{{ word.english }}</div>
+            <div class="word-chinese">{{ word.chinese }}</div>
+            {% if word.example_sentence %}
+            <div class="word-example">"{{ word.example_sentence }}"</div>
+            {% endif %}
+            <div class="mt-3">
+                <button class="btn btn-sm btn-outline-primary learn-btn" data-word-id="{{ word.id }}">
+                    <i class="bi bi-plus-circle"></i> 加入学习
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="text-center mt-4">
+    <button class="btn btn-primary btn-lg" id="learn-all-btn">
+        <i class="bi bi-bookmark-check"></i> 全部加入学习
+    </button>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-check-circle display-1 text-success"></i>
+    <h3 class="mt-3">太棒了！</h3>
+    <p class="text-muted">所有词汇都已加入学习列表</p>
+    <a href="/review" class="btn btn-primary">开始复习</a>
+</div>
+{% endif %}
+
+<!-- Learning Tips -->
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h5><i class="bi bi-info-circle"></i> 学习建议</h5>
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6>1. 点击卡片</h6>
+                        <p class="text-muted small">点击卡片查看中文释义和例句</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>2. 加入学习</h6>
+                        <p class="text-muted small">将词汇加入学习列表，系统会安排复习</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>3. 定期复习</h6>
+                        <p class="text-muted small">根据记忆曲线，系统会自动安排复习时间</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleWord(card, wordId) {
+    const chinese = card.querySelector('.word-chinese');
+    const example = card.querySelector('.word-example');
+
+    if (chinese.style.display === 'none' || chinese.style.display === '') {
+        chinese.style.display = 'block';
+        example.style.display = 'block';
+    } else {
+        chinese.style.display = 'none';
+        example.style.display = 'none';
+    }
+}
+
+// Add click handler for learn buttons
+document.querySelectorAll('.learn-btn').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const wordId = btn.dataset.wordId;
+
+        try {
+            const response = await axios.post(`/api/words/${wordId}/learn`);
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> 已加入';
+            btn.classList.remove('btn-outline-primary');
+            btn.classList.add('btn-success');
+        } catch (error) {
+            console.error('Error:', error);
+            alert('添加失败，请重试');
+        }
+    });
+});
+
+// Learn all words
+document.getElementById('learn-all-btn')?.addEventListener('click', async () => {
+    const buttons = document.querySelectorAll('.learn-btn:not(:disabled)');
+    const total = buttons.length;
+    let completed = 0;
+
+    for (const btn of buttons) {
+        const wordId = btn.dataset.wordId;
+        try {
+            await axios.post(`/api/words/${wordId}/learn`);
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> 已加入';
+            btn.classList.remove('btn-outline-primary');
+            btn.classList.add('btn-success');
+            completed++;
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    }
+
+    if (completed === total) {
+        alert(`成功添加 ${completed} 个词汇到学习列表！`);
+    }
+});
+</script>
+{% endblock %}

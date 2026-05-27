@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}AI English Learner - 词汇库{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-list-ul"></i> AI/ML 词汇库</h2>
+        <p class="text-muted">浏览所有AI/ML专业词汇，按类别筛选</p>
+    </div>
+</div>
+
+<!-- Category Navigation -->
+<div class="category-nav">
+    <a href="/vocabulary" class="category-btn {% if not selected_category %}active{% endif %}">
+        全部
+    </a>
+    {% for category in categories %}
+    <a href="/vocabulary?category={{ category }}" class="category-btn {% if selected_category == category %}active{% endif %}">
+        {{ category }}
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Search Box -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" class="form-control" id="search-input" placeholder="搜索词汇...">
+        </div>
+    </div>
+    <div class="col-md-6 text-end">
+        <span class="text-muted">共 {{ words|length }} 个词汇</span>
+    </div>
+</div>
+
+<!-- Vocabulary Table -->
+<div class="table-responsive">
+    <table class="table table-hover vocab-table" id="vocab-table">
+        <thead>
+            <tr>
+                <th style="width: 5%">#</th>
+                <th style="width: 25%">English</th>
+                <th style="width: 25%">中文</th>
+                <th style="width: 15%">类别</th>
+                <th style="width: 30%">例句</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for word in words %}
+            <tr class="vocab-row">
+                <td>{{ loop.index }}</td>
+                <td><strong>{{ word.english }}</strong></td>
+                <td>{{ word.chinese }}</td>
+                <td><span class="badge bg-secondary">{{ word.category }}</span></td>
+                <td class="example">{{ word.example_sentence or '' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Export Button -->
+<div class="text-center mt-4">
+    <button class="btn btn-outline-primary" onclick="exportVocabulary()">
+        <i class="bi bi-download"></i> 导出词汇表
+    </button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Search functionality
+document.getElementById('search-input').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const rows = document.querySelectorAll('.vocab-row');
+
+    rows.forEach(row => {
+        const english = row.cells[1].textContent.toLowerCase();
+        const chinese = row.cells[2].textContent.toLowerCase();
+        const category = row.cells[3].textContent.toLowerCase();
+
+        if (english.includes(searchTerm) || chinese.includes(searchTerm) || category.includes(searchTerm)) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+});
+
+// Export vocabulary as CSV
+function exportVocabulary() {
+    const rows = document.querySelectorAll('.vocab-row');
+    let csv = 'English,Chinese,Category,Example\n';
+
+    rows.forEach(row => {
+        if (row.style.display !== 'none') {
+            const english = row.cells[1].textContent.trim();
+            const chinese = row.cells[2].textContent.trim();
+            const category = row.cells[3].textContent.trim();
+            const example = row.cells[4].textContent.trim();
+
+            csv += `"${english}","${chinese}","${category}","${example}"\n`;
+        }
+    });
+
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'ai_vocabulary.csv';
+    link.click();
+}
+</script>
+{% endblock %}

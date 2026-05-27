@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}AI English Learner - 首页{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="display-5 fw-bold text-center mb-2">
+            <i class="bi bi-robot"></i> AI/ML 英语词汇学习系统
+        </h1>
+        <p class="text-center text-muted">
+            系统化学习人工智能、机器学习、深度学习专业英语词汇
+        </p>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ stats.total_words }}</div>
+                <div class="stat-label">总词汇量</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card success h-100">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ stats.reviewed_words }}</div>
+                <div class="stat-label">已学习</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card warning h-100">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ stats.mastered_words }}</div>
+                <div class="stat-label">已掌握</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card info h-100">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ stats.progress_percentage }}%</div>
+                <div class="stat-label">完成进度</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Progress Ring -->
+<div class="row justify-content-center mb-5">
+    <div class="col-md-4 text-center">
+        <svg class="progress-ring" width="150" height="150">
+            <circle
+                class="progress-ring__circle"
+                stroke="#e5e7eb"
+                stroke-width="12"
+                fill="transparent"
+                r="60"
+                cx="75"
+                cy="75"
+            />
+            <circle
+                class="progress-ring__circle"
+                stroke="url(#gradient)"
+                stroke-width="12"
+                fill="transparent"
+                r="60"
+                cx="75"
+                cy="75"
+                stroke-dasharray="{{ 377 }}"
+                stroke-dashoffset="{{ 377 - (377 * stats.progress_percentage / 100) }}"
+            />
+            <defs>
+                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" style="stop-color:#6366f1" />
+                    <stop offset="100%" style="stop-color:#8b5cf6" />
+                </linearGradient>
+            </defs>
+        </svg>
+        <h4 class="mt-3">{{ stats.progress_percentage }}% 完成</h4>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-lightbulb display-4 text-primary mb-3"></i>
+                <h5 class="card-title">学习新词</h5>
+                <p class="card-text">每天学习10个新的AI/ML专业词汇</p>
+                <a href="/learn" class="btn btn-primary">开始学习</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-arrow-repeat display-4 text-success mb-3"></i>
+                <h5 class="card-title">复习词汇</h5>
+                <p class="card-text">
+                    {% if due_words %}
+                        有 {{ due_words|length }} 个词需要复习
+                    {% else %}
+                        暂无待复习词汇
+                    {% endif %}
+                </p>
+                <a href="/review" class="btn btn-success">开始复习</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-file-text display-4 text-warning mb-3"></i>
+                <h5 class="card-title">阅读论文</h5>
+                <p class="card-text">浏览最新AI/ML论文，提取专业术语</p>
+                <a href="/papers" class="btn btn-warning">浏览论文</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Due Words Preview -->
+{% if due_words %}
+<div class="row mb-5">
+    <div class="col-12">
+        <h3 class="mb-3"><i class="bi bi-clock"></i> 待复习词汇</h3>
+        <div class="row g-3">
+            {% for word in due_words %}
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="card-title text-primary">{{ word.english }}</h6>
+                        <p class="card-text text-muted mb-1">{{ word.chinese }}</p>
+                        <span class="badge bg-secondary">{{ word.category }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="text-center mt-3">
+            <a href="/review" class="btn btn-outline-primary">查看全部待复习词汇</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recent Papers -->
+{% if recent_papers %}
+<div class="row">
+    <div class="col-12">
+        <h3 class="mb-3"><i class="bi bi-file-text"></i> 最新论文</h3>
+        <div class="row g-3">
+            {% for paper in recent_papers %}
+            <div class="col-md-6">
+                <div class="card paper-card">
+                    <div class="card-body">
+                        <h6 class="title">{{ paper.title[:80] }}{% if paper.title|length > 80 %}...{% endif %}</h6>
+                        <p class="authors mb-1">
+                            <i class="bi bi-people"></i> {{ paper.authors[:50] }}{% if paper.authors|length > 50 %}...{% endif %}
+                        </p>
+                        <span class="badge bg-info">{{ paper.categories }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="text-center mt-3">
+            <a href="/papers" class="btn btn-outline-primary">查看全部论文</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

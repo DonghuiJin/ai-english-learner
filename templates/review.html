@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}AI English Learner - 复习词汇{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-arrow-repeat"></i> 复习词汇</h2>
+        <p class="text-muted">根据记忆曲线，这些词汇需要复习了</p>
+    </div>
+</div>
+
+{% if words %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card" id="review-card">
+            <div class="card-body text-center py-5">
+                <div class="mb-3">
+                    <span class="badge bg-secondary" id="progress-badge">1 / {{ words|length }}</span>
+                </div>
+
+                <div id="word-display">
+                    <h2 class="word-english mb-3" id="current-word"></h2>
+                    <p class="text-muted mb-1" id="current-category"></p>
+                    <h4 class="word-chinese mt-3" id="current-chinese" style="display:none"></h4>
+                    <p class="word-example mt-2" id="current-example" style="display:none"></p>
+                </div>
+
+                <div class="mt-4">
+                    <button class="btn btn-outline-primary btn-lg" id="show-answer-btn">
+                        <i class="bi bi-eye"></i> 显示答案
+                    </button>
+                </div>
+
+                <div id="rating-section" style="display:none" class="mt-4">
+                    <p class="text-muted mb-3">你记住了吗？</p>
+                    <div class="rating-buttons">
+                        <button class="rating-btn rating-0" onclick="submitReview(0)" title="完全忘记">
+                            0
+                            <span class="label">忘记</span>
+                        </button>
+                        <button class="rating-btn rating-1" onclick="submitReview(1)" title="几乎忘记">
+                            1
+                            <span class="label">模糊</span>
+                        </button>
+                        <button class="rating-btn rating-2" onclick="submitReview(2)" title="勉强记住">
+                            2
+                            <span class="label">困难</span>
+                        </button>
+                        <button class="rating-btn rating-3" onclick="submitReview(3)" title="有些犹豫">
+                            3
+                            <span class="label">一般</span>
+                        </button>
+                        <button class="rating-btn rating-4" onclick="submitReview(4)" title="比较顺利">
+                            4
+                            <span class="label">顺利</span>
+                        </button>
+                        <button class="rating-btn rating-5" onclick="submitReview(5)" title="完美记住">
+                            5
+                            <span class="label">完美</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress mt-3" style="height: 10px;">
+            <div class="progress-bar bg-success" role="progressbar" id="progress-bar" style="width: 0%"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Completion Message -->
+<div class="text-center py-5" id="completion-message" style="display:none">
+    <i class="bi bi-trophy display-1 text-warning"></i>
+    <h3 class="mt-3">复习完成！</h3>
+    <p class="text-muted" id="completion-stats"></p>
+    <div class="mt-4">
+        <a href="/" class="btn btn-primary me-2">返回首页</a>
+        <button class="btn btn-outline-primary" onclick="location.reload()">再复习一次</button>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-check-circle display-1 text-success"></i>
+    <h3 class="mt-3">暂无待复习词汇</h3>
+    <p class="text-muted">所有词汇都已复习完毕，继续学习新词吧！</p>
+    <a href="/learn" class="btn btn-primary">学习新词</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const words = [
+    {% for word in words %}
+    {
+        id: {{ word.id }},
+        english: "{{ word.english }}",
+        chinese: "{{ word.chinese }}",
+        category: "{{ word.category }}",
+        example: "{{ word.example_sentence or '' }}"
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+];
+
+let currentIndex = 0;
+let correctCount = 0;
+let totalReviewed = 0;
+
+function updateDisplay() {
+    if (currentIndex >= words.length) {
+        showCompletion();
+        return;
+    }
+
+    const word = words[currentIndex];
+    document.getElementById('current-word').textContent = word.english;
+    document.getElementById('current-category').textContent = word.category;
+    document.getElementById('current-chinese').textContent = word.chinese;
+    document.getElementById('current-example').textContent = word.example ? `"${word.example}"` : '';
+    document.getElementById('progress-badge').textContent = `${currentIndex + 1} / ${words.length}`;
+
+    // Reset visibility
+    document.getElementById('current-chinese').style.display = 'none';
+    document.getElementById('current-example').style.display = 'none';
+    document.getElementById('show-answer-btn').style.display = 'inline-block';
+    document.getElementById('rating-section').style.display = 'none';
+
+    // Update progress bar
+    const progress = (currentIndex / words.length) * 100;
+    document.getElementById('progress-bar').style.width = `${progress}%`;
+}
+
+function showAnswer() {
+    document.getElementById('current-chinese').style.display = 'block';
+    document.getElementById('current-example').style.display = 'block';
+    document.getElementById('show-answer-btn').style.display = 'none';
+    document.getElementById('rating-section').style.display = 'block';
+}
+
+async function submitReview(quality) {
+    const word = words[currentIndex];
+
+    try {
+        await axios.post('/api/review', {
+            word_id: word.id,
+            quality: quality
+        });
+
+        if (quality >= 3) {
+            correctCount++;
+        }
+        totalReviewed++;
+
+        currentIndex++;
+        updateDisplay();
+    } catch (error) {
+        console.error('Error:', error);
+        alert('提交失败，请重试');
+    }
+}
+
+function showCompletion() {
+    document.getElementById('review-card').style.display = 'none';
+    document.getElementById('completion-message').style.display = 'block';
+    document.getElementById('completion-stats').textContent =
+        `本次复习 ${totalReviewed} 个词汇，正确率 ${Math.round(correctCount / totalReviewed * 100)}%`;
+}
+
+// Event listeners
+document.getElementById('show-answer-btn').addEventListener('click', showAnswer);
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        if (document.getElementById('show-answer-btn').style.display !== 'none') {
+            showAnswer();
+        }
+    }
+    if (e.key >= '0' && e.key <= '5') {
+        const quality = parseInt(e.key);
+        if (document.getElementById('rating-section').style.display !== 'none') {
+            submitReview(quality);
+        }
+    }
+});
+
+// Initialize
+updateDisplay();
+</script>
+{% endblock %}
